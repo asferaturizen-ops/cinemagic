@@ -1,110 +1,139 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Cinemagic — смотрим вместе</title>
-  <meta name="description" content="Синхронный просмотр фильмов и аниме с друзьями. Красивый чат и ambient-эффекты." />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css" />
-  <!-- Firebase -->
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Cinemagic</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0e17;--panel:rgba(16,20,36,.95);--border:rgba(120,140,220,.15);--text:#eef0f8;--muted:#8b93b0;--accent:#5b7cfa;--accent2:#7c5cfc}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+#lobby{height:100%;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 20% 0%,#1a1f3a 0%,transparent 50%),radial-gradient(ellipse at 80% 100%,#12182e 0%,transparent 45%),var(--bg)}
+.card{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:36px 28px}
+.card h1{font-size:1.75rem;font-weight:700;margin-bottom:6px}
+.card .sub{color:var(--muted);font-size:.9rem;margin-bottom:28px}
+label{display:block;font-size:.75rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em}
+input{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font-size:1rem;outline:none;margin-bottom:16px}
+input:focus{border-color:var(--accent)}
+.avatars{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.05);border:2px solid transparent;cursor:pointer;transition:.15s}
+.av.on,.av:hover{border-color:var(--accent);transform:scale(1.08)}
+.btn{width:100%;padding:14px;border:none;border-radius:12px;font-size:1rem;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-main{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;margin-bottom:12px}
+.btn-ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border)}
+.row{display:flex;gap:10px}.row input{margin-bottom:0;flex:1}.row .btn{width:auto;padding:0 18px}
+.sep{text-align:center;color:var(--muted);font-size:.8rem;margin:14px 0}
+#room{display:none;height:100%;flex-direction:column;background:#000}#room.on{display:flex}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(10,12,22,.97);border-bottom:1px solid var(--border);z-index:40;flex-shrink:0}
+.code{font-weight:700;letter-spacing:.08em;color:#a5b4fc;font-size:.9rem;margin-right:4px}
+.icon-btn{background:rgba(255,255,255,.07);border:1px solid var(--border);color:var(--text);width:38px;height:38px;border-radius:10px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.icon-btn:hover{background:rgba(255,255,255,.12)}
+.icon-btn.accent{background:var(--accent);border-color:transparent;color:#fff}
+.top .spacer{flex:1}
+.url-row{display:flex;gap:8px;padding:8px 12px;background:rgba(10,12,22,.97);border-bottom:1px solid var(--border);flex-shrink:0;z-index:35}
+.url-row input{margin:0;flex:1;padding:10px 12px;font-size:.9rem}
+.url-row .btn{width:auto;padding:0 14px;background:var(--accent);color:#fff;border-radius:10px;font-size:.85rem;white-space:nowrap}
+.main{flex:1;display:flex;min-height:0;position:relative}
+.stage{flex:1;position:relative;background:#000;min-width:0}
+#player,#embedFrame{position:absolute;inset:0;width:100%;height:100%;border:none;background:#000}
+#player{object-fit:contain;display:none}#embedFrame{display:none}
+.empty-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.95rem;text-align:center;padding:24px;pointer-events:none}
+.empty-hint.hid{display:none}
+.side{width:300px;max-width:40vw;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;z-index:30}
+.side.hid{display:none}
+.chat-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border);font-size:.9rem;font-weight:600}
+.chat-head input[type=range]{width:70px;margin:0;accent-color:var(--accent)}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg{font-size:.85rem;line-height:1.4}.msg b{color:#a5b4fc;font-weight:600}.msg.sys{color:var(--muted);font-size:.8rem;text-align:center}
+.chat-in{display:flex;gap:6px;padding:10px;border-top:1px solid var(--border)}
+.chat-in input{margin:0;flex:1;padding:10px 12px;font-size:.9rem}
+.chat-in button{width:40px;border:none;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer;font-size:16px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:#1a1f35;border:1px solid var(--border);padding:12px 20px;border-radius:12px;font-size:.9rem;opacity:0;transition:.3s;z-index:100;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.stage:fullscreen,.stage:-webkit-full-screen{width:100vw;height:100vh;background:#000}
+@media(max-width:700px){.main{flex-direction:column}.side{width:100%;max-width:100%;max-height:36vh;border-left:none;border-top:1px solid var(--border)}.url-row{flex-wrap:wrap}.url-row .btn{flex:1;padding:12px}}
+</style>
 </head>
 <body>
-  <div id="ambient" class="ambient"></div>
-
-  <!-- ===== LANDING / LOBBY ===== -->
-  <div id="lobby" class="screen active">
-    <div class="lobby-card glass">
-      <div class="logo">
-        <span class="logo-icon">✦</span>
-        <h1>Cinemagic</h1>
-        <p class="tagline">Смотрим вместе. В реальном времени.</p>
-      </div>
-
-      <div class="form-group">
-        <label>Твой ник</label>
-        <input type="text" id="nickname" placeholder="Как тебя зовут?" maxlength="20" autocomplete="off" />
-      </div>
-
-      <div class="form-group">
-        <label>Аватар</label>
-        <div class="avatar-picker" id="avatarPicker"></div>
-      </div>
-
-      <div class="actions">
-        <button id="btnCreate" class="btn primary">
-          <span>✨</span> Создать сессию
-        </button>
-        <div class="or">или</div>
-        <div class="join-row">
-          <input type="text" id="roomCode" placeholder="Код комнаты" maxlength="8" />
-          <button id="btnJoin" class="btn secondary">Войти</button>
-        </div>
-      </div>
-
-      <p class="hint">После создания комнаты ты получишь ссылку для друзей</p>
-    </div>
-  </div>
-
-  <!-- ===== ROOM ===== -->
-  <div id="room" class="screen">
-    <header class="topbar glass">
-      <div class="room-info">
-        <span class="room-code" id="displayRoomCode">——</span>
-        <button id="btnCopyLink" class="btn-icon" title="Скопировать ссылку">📋</button>
-      </div>
-      <div class="users-online" id="usersOnline"></div>
-      <button id="btnLeave" class="btn-icon danger" title="Выйти">✕</button>
-    </header>
-
-    <main class="player-area">
-      <div class="video-wrapper" id="videoWrapper">
-        <video id="player" playsinline webkit-playsinline></video>
-        <div class="video-overlay" id="videoOverlay">
-          <div class="big-controls">
-            <button id="btnPlayPause" class="control-btn">▶</button>
-          </div>
-        </div>
-        <div class="progress-bar" id="progressBar">
-          <div class="progress-fill" id="progressFill"></div>
-        </div>
-      </div>
-
-      <!-- URL input (only host sees it clearly) -->
-      <div class="url-bar glass" id="urlBar">
-        <input type="url" id="videoUrl" placeholder="Вставь прямую ссылку на видео (.mp4, .webm, .m3u8...)" />
-        <button id="btnLoadVideo" class="btn primary small">Загрузить</button>
-      </div>
-    </main>
-
-    <!-- Chat -->
-    <aside class="chat glass" id="chatPanel">
-      <div class="chat-header">
-        <span>Чат</span>
-        <div class="chat-controls">
-          <label class="opacity-label" title="Прозрачность чата">
-            <span>👁</span>
-            <input type="range" id="chatOpacity" min="20" max="100" value="85" />
-          </label>
-          <button id="btnToggleChat" class="btn-icon">▼</button>
-        </div>
-      </div>
-      <div class="messages" id="messages"></div>
-      <div class="chat-input-row">
-        <input type="text" id="chatInput" placeholder="Напиши что-нибудь..." maxlength="300" autocomplete="off" />
-        <button id="btnSend" class="btn primary small">→</button>
-      </div>
-    </aside>
-  </div>
-
-  <!-- Toast -->
-  <div id="toast" class="toast"></div>
-
-  <script src="firebase-config.js"></script>
-  <script src="app.js"></script>
+<div id="lobby">
+<div class="card">
+<h1>Cinemagic</h1>
+<p class="sub">Вставь ссылку — смотрите вместе</p>
+<label>Ник</label>
+<input id="nick" type="text" placeholder="Твоё имя" maxlength="18" autocomplete="off"/>
+<label>Аватар</label>
+<div class="avatars" id="avatars"></div>
+<button class="btn btn-main" id="btnCreate">Создать комнату</button>
+<div class="sep">или войти по коду</div>
+<div class="row">
+<input id="codeIn" type="text" placeholder="Код комнаты" maxlength="8"/>
+<button class="btn btn-ghost" id="btnJoin">Войти</button>
+</div>
+</div>
+</div>
+<div id="room">
+<div class="top">
+<span class="code" id="codeOut">——</span>
+<button class="icon-btn" id="btnCopy" title="Скопировать ссылку комнаты">⧉</button>
+<div class="spacer"></div>
+<button class="icon-btn accent" id="btnPlay" title="Play / Pause">▶</button>
+<button class="icon-btn accent" id="btnFs" title="Полный экран">⛶</button>
+<button class="icon-btn" id="btnChatToggle" title="Чат">💬</button>
+</div>
+<div class="url-row">
+<input id="url" type="text" placeholder="YouTube, RUTUBE, VK, Vimeo или .mp4 / .m3u8"/>
+<button class="btn" id="btnLoad">Смотреть</button>
+</div>
+<div class="main">
+<div class="stage" id="stage">
+<video id="player" playsinline webkit-playsinline controls></video>
+<iframe id="embedFrame" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+<div class="empty-hint" id="hint">Вставь ссылку сверху и нажми «Смотреть»</div>
+</div>
+<div class="side" id="side">
+<div class="chat-head"><span>Чат</span><input type="range" id="opacity" min="30" max="100" value="95" title="Прозрачность"/></div>
+<div class="msgs" id="msgs"></div>
+<div class="chat-in">
+<input id="chatIn" type="text" placeholder="Сообщение..." maxlength="250" autocomplete="off"/>
+<button id="btnSend">→</button>
+</div>
+</div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const AV=['🌑','✦','⚡','🔥','❄','🌊','🎯','🧿','🐺','🦊','🗡','👁'];
+let roomId,userId,nick='Гость',avatar=AV[0],channel=null,syncing=false,mode=null;
+const $=s=>document.querySelector(s),player=$('#player'),frame=$('#embedFrame'),stage=$('#stage'),hint=$('#hint');
+(()=>{const box=$('#avatars');AV.forEach((a,i)=>{const el=document.createElement('div');el.className='av'+(i===0?' on':'');el.textContent=a;el.onclick=()=>{document.querySelectorAll('.av').forEach(x=>x.classList.remove('on'));el.classList.add('on');avatar=a};box.appendChild(el)})})();
+function id(n=6){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<n;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),3200)}
+function esc(s){return String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>')}
+$('#btnCreate').onclick=()=>{nick=($('#nick').value||'Гость').trim().slice(0,18);userId=id(8);roomId=id(6);openRoom()};
+$('#btnJoin').onclick=()=>{const code=($('#codeIn').value||'').trim().toUpperCase();if(!code)return toast('Введи код');nick=($('#nick').value||'Гость').trim().slice(0,18);userId=id(8);roomId=code;openRoom()};
+function openRoom(){$('#lobby').style.display='none';$('#room').classList.add('on');$('#codeOut').textContent=roomId;try{const u=new URL(location.href);u.searchParams.set('room',roomId);history.replaceState(null,'',u)}catch(e){}channel=new BroadcastChannel('cm-'+roomId);channel.onmessage=onMsg;sys('Комната '+roomId);toast('Комната '+roomId)}
+$('#btnCopy').onclick=()=>{navigator.clipboard.writeText(location.href).then(()=>toast('Ссылка скопирована')).catch(()=>toast(location.href))};
+$('#btnChatToggle').onclick=()=>$('#side').classList.toggle('hid');
+$('#opacity').oninput=e=>{$('#side').style.opacity=e.target.value/100};
+(()=>{const r=new URLSearchParams(location.search).get('room');if(r)$('#codeIn').value=r.toUpperCase()})();
+function parseUrl(raw){raw=(raw||'').trim();if(!raw)return null;let m=raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/);if(m)return{type:'embed',url:'https://www.youtube.com/embed/'+m[1]+'?autoplay=1&rel=0&modestbranding=1&playsinline=1'};m=raw.match(/rutube\.ru\/(?:video|play\/embed)\/([a-f0-9]{32})/i);if(m)return{type:'embed',url:'https://rutube.ru/play/embed/'+m[1]};m=raw.match(/rutube\.ru\/video\/([a-zA-Z0-9_-]+)/);if(m)return{type:'embed',url:'https://rutube.ru/play/embed/'+m[1]};m=raw.match(/vk\.com\/video(-?\d+)_(\d+)/);if(m)return{type:'embed',url:'https://vk.com/video_ext.php?oid='+m[1]+'&id='+m[2]+'&hd=2'};m=raw.match(/vkvideo\.ru\/video(-?\d+)_(\d+)/);if(m)return{type:'embed',url:'https://vk.com/video_ext.php?oid='+m[1]+'&id='+m[2]+'&hd=2'};m=raw.match(/vimeo\.com\/(?:video\/)?(\d+)/);if(m)return{type:'embed',url:'https://player.vimeo.com/video/'+m[1]+'?autoplay=1'};if(/\.(mp4|webm|ogg|m3u8|mpd)(\?|#|$)/i.test(raw))return{type:'direct',url:raw};if(/\/embed\//i.test(raw)||/player\./i.test(raw)||/video_ext\.php/i.test(raw))return{type:'embed',url:raw};if(/^https?:\/\//i.test(raw))return{type:'generic',url:raw};return null}
+$('#btnLoad').onclick=loadVideo;$('#url').onkeydown=e=>{if(e.key==='Enter')loadVideo()};
+function hideAllPlayers(){player.style.display='none';player.removeAttribute('src');try{player.load()}catch(e){}frame.style.display='none';frame.src='about:blank';hint.classList.remove('hid')}
+function loadVideo(){const parsed=parseUrl($('#url').value);if(!parsed)return toast('Вставь ссылку на видео');hideAllPlayers();hint.classList.add('hid');if(parsed.type==='direct'){mode='video';player.style.display='block';player.src=parsed.url;player.load();player.play().catch(()=>{});broadcast({type:'media',media:parsed});sys('Видео загружено');toast('Видео загружено');return}if(parsed.type==='embed'){mode='embed';frame.style.display='block';frame.src=parsed.url;broadcast({type:'media',media:parsed});sys('Видео загружено');toast('Видео загружено');return}mode='embed';frame.style.display='block';frame.src=parsed.url;broadcast({type:'media',media:parsed});toast('Если чёрный экран — нужен YouTube / RUTUBE / VK / .mp4')}
+function applyMedia(media){if(!media)return;hideAllPlayers();hint.classList.add('hid');$('#url').value=media.url||'';if(media.type==='direct'){mode='video';player.style.display='block';if(player.src!==media.url){player.src=media.url;player.load()}}else{mode='embed';frame.style.display='block';if(frame.src!==media.url)frame.src=media.url}}
+$('#btnPlay').onclick=()=>{if(mode==='video'){if(player.paused)player.play().catch(()=>toast('Нажми ещё раз'));else player.pause()}else toast('Для YouTube используй кнопки внутри плеера')};
+player.addEventListener('play',()=>{$('#btnPlay').textContent='❚❚';if(!syncing)broadcast({type:'state',playing:true,t:player.currentTime})});
+player.addEventListener('pause',()=>{$('#btnPlay').textContent='▶';if(!syncing)broadcast({type:'state',playing:false,t:player.currentTime})});
+player.addEventListener('seeked',()=>{if(!syncing)broadcast({type:'state',playing:!player.paused,t:player.currentTime})});
+$('#btnFs').onclick=()=>{const el=stage;if(!document.fullscreenElement&&!document.webkitFullscreenElement){const req=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;if(req)req.call(el).catch(()=>{if(mode==='video'){const pr=player.requestFullscreen||player.webkitRequestFullscreen||player.webkitEnterFullscreen;if(pr)pr.call(player)}})}else{const exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)exit.call(document)}};
+stage.addEventListener('dblclick',()=>$('#btnFs').click());
+function broadcast(data){if(!channel)return;channel.postMessage({...data,from:userId})}
+function onMsg(e){const d=e.data;if(!d||d.from===userId)return;if(d.type==='media'){applyMedia(d.media);sys('Собеседник загрузил видео')}if(d.type==='state'&&mode==='video'){syncing=true;if(typeof d.t==='number'&&Math.abs(player.currentTime-d.t)>0.7)player.currentTime=d.t;if(d.playing&&player.paused)player.play().catch(()=>{});if(d.playing===false&&!player.paused)player.pause();setTimeout(()=>{syncing=false},250)}if(d.type==='chat')addMsg(d)}
+$('#btnSend').onclick=send;$('#chatIn').onkeydown=e=>{if(e.key==='Enter')send()};
+function send(){const text=($('#chatIn').value||'').trim();if(!text)return;const msg={type:'chat',id:id(8),nick,avatar,text};$('#chatIn').value='';addMsg(msg);broadcast(msg)}
+function addMsg(m){if(document.getElementById('m-'+m.id))return;const el=document.createElement('div');el.className='msg';el.id='m-'+m.id;el.innerHTML='<b>'+esc(m.avatar||'')+' '+esc(m.nick)+'</b> '+esc(m.text);$('#msgs').appendChild(el);$('#msgs').scrollTop=99999}
+function sys(t){const el=document.createElement('div');el.className='msg sys';el.textContent=t;$('#msgs').appendChild(el);$('#msgs').scrollTop=99999}
+</script>
 </body>
 </html>
