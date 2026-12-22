@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cinemagic — смотрим вместе</title>
+  <meta name="description" content="Синхронный просмотр фильмов и аниме с друзьями. Красивый чат и ambient-эффекты." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+</head>
+<body>
+  <div id="ambient" class="ambient"></div>
+
+  <!-- ===== LANDING / LOBBY ===== -->
+  <div id="lobby" class="screen active">
+    <div class="lobby-card glass">
+      <div class="logo">
+        <span class="logo-icon">✦</span>
+        <h1>Cinemagic</h1>
+        <p class="tagline">Смотрим вместе. В реальном времени.</p>
+      </div>
+
+      <div class="form-group">
+        <label>Твой ник</label>
+        <input type="text" id="nickname" placeholder="Как тебя зовут?" maxlength="20" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label>Аватар</label>
+        <div class="avatar-picker" id="avatarPicker"></div>
+      </div>
+
+      <div class="actions">
+        <button id="btnCreate" class="btn primary">
+          <span>✨</span> Создать сессию
+        </button>
+        <div class="or">или</div>
+        <div class="join-row">
+          <input type="text" id="roomCode" placeholder="Код комнаты" maxlength="8" />
+          <button id="btnJoin" class="btn secondary">Войти</button>
+        </div>
+      </div>
+
+      <p class="hint">После создания комнаты ты получишь ссылку для друзей</p>
+    </div>
+  </div>
+
+  <!-- ===== ROOM ===== -->
+  <div id="room" class="screen">
+    <header class="topbar glass">
+      <div class="room-info">
+        <span class="room-code" id="displayRoomCode">——</span>
+        <button id="btnCopyLink" class="btn-icon" title="Скопировать ссылку">📋</button>
+      </div>
+      <div class="users-online" id="usersOnline"></div>
+      <button id="btnLeave" class="btn-icon danger" title="Выйти">✕</button>
+    </header>
+
+    <main class="player-area">
+      <div class="video-wrapper" id="videoWrapper">
+        <video id="player" playsinline webkit-playsinline></video>
+        <div class="video-overlay" id="videoOverlay">
+          <div class="big-controls">
+            <button id="btnPlayPause" class="control-btn">▶</button>
+          </div>
+        </div>
+        <div class="progress-bar" id="progressBar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <!-- URL input (only host sees it clearly) -->
+      <div class="url-bar glass" id="urlBar">
+        <input type="url" id="videoUrl" placeholder="Вставь прямую ссылку на видео (.mp4, .webm, .m3u8...)" />
+        <button id="btnLoadVideo" class="btn primary small">Загрузить</button>
+      </div>
+    </main>
+
+    <!-- Chat -->
+    <aside class="chat glass" id="chatPanel">
+      <div class="chat-header">
+        <span>Чат</span>
+        <div class="chat-controls">
+          <label class="opacity-label" title="Прозрачность чата">
+            <span>👁</span>
+            <input type="range" id="chatOpacity" min="20" max="100" value="85" />
+          </label>
+          <button id="btnToggleChat" class="btn-icon">▼</button>
+        </div>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Напиши что-нибудь..." maxlength="300" autocomplete="off" />
+        <button id="btnSend" class="btn primary small">→</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
